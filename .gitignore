@@ -1,0 +1,11 @@
+venv/
+.venv/
+.venv-test/
+__pycache__/
+*.pyc
+*.db
+uploads/
+.streamlit/secrets.toml
+*.muse-github-snapshot-sync.json
+
+.pytest_cache/
