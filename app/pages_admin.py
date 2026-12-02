@@ -53,11 +53,27 @@ def render() -> None:
     col_d.metric("Pending verification", counts["pending"])
 
     # --- items by category ----------------------------------------------
+    # Rendered as a plain table on purpose: st.bar_chart imports altair,
+    # which crashes on the Streamlit Cloud Python 3.14 runtime (TypeError
+    # in altair's TypedDict definitions), and that exception used to hide
+    # every control below it, including Reset demo data. A table can
+    # never do that; the try/except keeps the page alive regardless.
     all_items = list_items(limit=1000)
     if all_items:
         by_category = Counter(it.get("category", "Other") for it in all_items)
         st.subheader("Items by category")
-        st.bar_chart(by_category)
+        try:
+            st.dataframe(
+                [
+                    {"Category": cat, "Items": count}
+                    for cat, count in by_category.most_common()
+                ],
+                width="stretch",
+                hide_index=True,
+            )
+        except Exception:
+            for cat, count in by_category.most_common():
+                st.write(f"{cat}: {count}")
 
     # --- recent items -----------------------------------------------------
     st.subheader("Recent items")
