@@ -66,8 +66,8 @@ def _home() -> None:
             st.success(f"Loaded {n} fictional demo items.")
             st.rerun()
         st.caption("Demo data is fictional — names and items are made up.")
-    if st.button("Browse all items"):
-        st.session_state["page"] = "Browse Items"
+    if st.button("Browse all items", key="home_browse_all"):
+        st.session_state["nav_request"] = "Browse Items"
         st.rerun()
 
 
@@ -84,6 +84,13 @@ def main() -> None:
         st.sidebar.warning("AI mode: Fallback (text search)")
 
     st.session_state.setdefault("page", "Home")
+    # Apply a pending navigation request BEFORE the radio widget below
+    # is created. A widget's session-state key cannot be assigned after
+    # the widget exists (StreamlitAPIException), so in-app buttons
+    # request navigation via "nav_request" and it is applied here.
+    pending = st.session_state.pop("nav_request", None)
+    if pending in PAGES:
+        st.session_state["page"] = pending
     page = st.sidebar.radio("Navigate", PAGES, key="page")
 
     if page == "Home":

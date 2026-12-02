@@ -71,5 +71,5 @@ def render() -> None:
                         if st.button("Claim this item",
                                      key=f"browse_claim_{item.get('id')}"):
                             st.session_state["claim_item_id"] = item.get("id")
-                            st.session_state["page"] = "Claim an Item"
+                            st.session_state["nav_request"] = "Claim an Item"
                             st.rerun()

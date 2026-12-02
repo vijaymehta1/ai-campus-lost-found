@@ -116,5 +116,5 @@ def report_form(item_type: str) -> None:
     st.info("Keep the item ID safe — you will need it when you claim the item.")
     if st.button("Find matches with AI Search", key=f"to_search_{item_type}"):
         st.session_state["search_for_item_id"] = item_id
-        st.session_state["page"] = "AI Search"
+        st.session_state["nav_request"] = "AI Search"
         st.rerun()

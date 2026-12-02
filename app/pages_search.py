@@ -211,5 +211,5 @@ def render() -> None:
             key=f"claim_{item.get('id')}",
         ):
             st.session_state["claim_item_id"] = item.get("id")
-            st.session_state["page"] = "Claim an Item"
+            st.session_state["nav_request"] = "Claim an Item"
             st.rerun()
