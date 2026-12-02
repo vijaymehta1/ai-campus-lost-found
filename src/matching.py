@@ -273,8 +273,12 @@ def find_matches(db_path, query_type, image_path=None, title='',
 
     Returns ``{'mode': 'clip'|'fallback', 'results': [...], 'note': str}``.
     In clip mode results are ranked by CLIP image similarity; in
-    fallback mode by the text/category heuristic. Never raises — on
-    total failure returns an empty fallback result with the reason.
+    fallback mode by the text/category heuristic. ``location`` is
+    accepted but intentionally NOT used as a filter: a lost item and
+    its matching found report almost always name different places
+    (lost in the Library, found in the Canteen), so filtering on it
+    hides the correct item. Never raises — on total failure returns
+    an empty fallback result with the reason.
     """
     try:
         threshold = float(threshold) if threshold is not None else DEFAULT_MATCH_THRESHOLD
@@ -286,9 +290,11 @@ def find_matches(db_path, query_type, image_path=None, title='',
                     "note": f"Fallback text/category search — unknown query type "
                             f"'{query_type}' (expected 'lost' or 'found')."}
 
+        # NOTE: no location filter here — see the docstring. The old
+        # location LIKE filter silently excluded the correct item
+        # before any scoring ran, so an identical item returned nothing.
         candidates = list_items(type=opposite, status="open",
                                 category=category or None,
-                                location_like=location or None,
                                 limit=1000, db_path=db_path)
 
         # --- CLIP path: needs the model AND a query image. ---
@@ -314,12 +320,29 @@ def find_matches(db_path, query_type, image_path=None, title='',
                                 cand["embedding"] = emb.tobytes()
                 except Exception:  # noqa: BLE001 - skip, keep going
                     continue
-            results = rank_matches(query_emb, candidates, threshold)[:limit]
+            results = rank_matches(query_emb, candidates, threshold)
+            # Candidates without a photo have no embedding and would be
+            # invisible in CLIP mode even when their title/description
+            # match exactly — score those by text instead and merge in.
+            seen_ids = {it.get("id") for it in results}
+            for cand in candidates:
+                if cand.get("id") in seen_ids:
+                    continue
+                if _decode_embedding(cand.get("embedding")) is not None:
+                    continue
+                score = text_fallback_score(title, description, category, cand)
+                if score >= threshold:
+                    item = dict(cand)
+                    item["score"] = float(score)
+                    results.append(item)
+            results.sort(key=lambda d: d["score"], reverse=True)
             return {
                 "mode": MODE_CLIP,
-                "results": results,
+                "results": results[:limit],
                 "note": ("CLIP image similarity — scores are similarity, "
-                         "not certainty. Higher is a closer visual match."),
+                         "not certainty. Higher is a closer visual match. "
+                         "Items without a photo are scored by "
+                         "title/description instead."),
             }
 
         # --- Fallback path: no query image, or model unavailable. ---

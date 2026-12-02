@@ -40,7 +40,6 @@ def _store_prefill(item: dict) -> None:
         "title": item.get("title", ""),
         "description": item.get("description", ""),
         "category": item.get("category") or "Other",
-        "location": item.get("location", ""),
         "date_seen": item.get("date_seen", "") or None,
         "image_path": item.get("image_path") or None,
     }
@@ -99,11 +98,6 @@ def render() -> None:
             index=(["Any"] + CATEGORIES).index(defaults.get("category", "Any"))
             if defaults.get("category") in CATEGORIES else 0,
             key=f"search_category_{nonce}",
-        )
-        location = st.text_input(
-            "Location", value=defaults.get("location", ""),
-            placeholder="Where was it lost / found?",
-            key=f"search_location_{nonce}",
         )
     with col_b:
         description = st.text_area(
@@ -168,7 +162,9 @@ def render() -> None:
                     query_type, image_path, title.strip(),
                     description.strip(),
                     None if category == "Any" else category,
-                    location.strip() or None,
+                    # No location filter: a lost item and its matching
+                    # found report usually name different places.
+                    None,
                     date_seen.isoformat() if date_seen else None,
                     threshold,
                 )

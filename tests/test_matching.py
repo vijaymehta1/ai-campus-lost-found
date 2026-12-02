@@ -158,6 +158,38 @@ def test_find_matches_no_image_text_query_does_not_crash(seeded_db):
     assert all(r["type"] == "found" for r in result["results"])
 
 
+def test_find_matches_location_difference_does_not_hide_match(seeded_db):
+    """Regression (2026-12-02): the old location LIKE filter excluded the
+    correct item before scoring — a found bottle in the Gym never matched
+    a search that named a different location, even with identical title."""
+    result = find_matches(
+        seeded_db["db_path"], query_type="lost",
+        title="Blue water bottle", description="Blue steel water bottle",
+        category="Water Bottle", location="New Hostel", threshold=0.30)
+    assert result["mode"] == "fallback"
+    assert any(r["title"] == "Blue water bottle" for r in result["results"])
+
+
+def test_find_matches_clip_mode_includes_text_identical_item_without_image(
+        seeded_db, seed_image):
+    """Regression (2026-12-02): in CLIP mode a text-identical found item
+    with no photo was silently dropped (no embedding to rank)."""
+    from src.db import add_item
+
+    add_item(seeded_db["db_path"], type="found",
+             title="Blue water bottle",
+             description="Blue steel water bottle",
+             category="Water Bottle", location="Canteen",
+             date_seen="2026-12-02", image_path=None)
+    result = find_matches(
+        seeded_db["db_path"], query_type="lost", image_path=seed_image,
+        title="Blue water bottle", description="Blue steel water bottle",
+        category="Water Bottle", threshold=0.30)
+    assert result["mode"] == "clip"
+    titles = [r["title"] for r in result["results"]]
+    assert titles.count("Blue water bottle") == 2
+
+
 def test_find_matches_unknown_type_does_not_crash(seeded_db):
     result = find_matches(seeded_db["db_path"], query_type="stolen",
                           title="wallet")
